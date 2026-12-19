@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>体素狙击精英 VR · VOXEL SNIPER ELITE</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 桌面端 HUD 与开镜分划板 -->
+    <div id="desktop-hud" class="hud-layer">
+      <div class="hud-top-left">
+        <div class="hud-badge">
+          <span class="dot"></span>
+          <span id="hud-level-name">第 1 关 · 发条钟楼</span>
+        </div>
+        <div class="hud-sub" id="hud-objective">目标 0 / 0</div>
+        <div class="hud-sub" id="hud-intel">风速 0.0 m/s</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-metrics">
+          <span id="hud-fps">-- FPS</span>
+          <span id="hud-draws">-- DC</span>
+          <span id="hud-quality">锐利 1.15x</span>
+        </div>
+        <div class="hud-sound-mask" id="hud-mask">
+          <div class="mask-label">声浪掩护</div>
+          <div class="mask-bar"><div class="mask-fill" id="mask-fill"></div></div>
+        </div>
+        <div class="hud-alert" id="hud-alert" hidden>暴露警戒</div>
+      </div>
+
+      <!-- 桌面模式极简十字准星（未开镜） -->
+      <div id="hip-crosshair">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- 桌面全屏狙击镜覆盖层 -->
+      <div id="desktop-scope" hidden>
+        <div class="scope-vignette"></div>
+        <div class="scope-ring">
+          <div class="scope-hair-h"></div>
+          <div class="scope-hair-v"></div>
+          <div class="scope-center-dot"></div>
+          <div class="scope-wind-marker" id="scope-wind-marker"></div>
+          <div class="scope-drop-ticks">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="scope-readout-left" id="scope-mag">4.0×</div>
+          <div class="scope-readout-right" id="scope-range">--- m</div>
+          <div class="scope-readout-bottom" id="scope-wind-text">WIND 0.0</div>
+          <div class="scope-breath-bar"><div id="scope-breath-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 子弹时间桌面提示角标 -->
+      <div id="killcam-banner" hidden>
+        <span class="kc-tag" id="kc-tag">X-RAY 击杀</span>
+        <span class="kc-detail" id="kc-detail">爆头 · 84 m</span>
+      </div>
+
+      <!-- 桌面快捷操作条 -->
+      <div class="hud-bottom">
+        <div class="hud-ammo" id="hud-ammo">弹匣 5 / 5</div>
+        <div class="hud-hints" id="hud-hints">
+          点击画面瞄准 · 左键开火 · 右键/Shift 开镜 · 滚轮/Q/E 变倍 · F 屏息 · R 重开 · 1-5 切关 · Esc 菜单
+        </div>
+      </div>
+    </div>
+
+    <!-- 主菜单 / VR 入口 -->
+    <div id="overlay-menu" class="menu-backdrop">
+      <div class="menu-card">
+        <div class="menu-eyebrow">WEBXR · PICO 4 锐利体素优化</div>
+        <h1 class="menu-title">体素狙击精英 VR</h1>
+        <p class="menu-desc">
+          为 PICO 4 单目 2.5K 视场调优的高锐度体素狙击体验：静态合批、烘培顶点 AO、硬件 MSAA、高分独立镜筒，以及零眩晕的 X-Ray 子弹时间追踪窗。
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-enter-vr" class="btn-primary">进入 VR 模式 (WebXR)</button>
+          <button id="btn-play-desktop" class="btn-secondary">电脑键鼠体验</button>
+        </div>
+        <div id="vr-status" class="vr-status">检测 WebXR 环境中...</div>
+
+        <div class="level-grid" id="level-grid"></div>
+
+        <div class="settings-row">
+          <label class="setting-item">
+            <span>清晰度档位</span>
+            <select id="sel-quality">
+              <option value="balanced">均衡 (1.00× / 省电稳帧)</option>
+              <option value="sharp" selected>锐利 (1.18× / PICO 4 推荐)</option>
+              <option value="ultra">极致 (1.32× / 近乎原生超采)</option>
+            </select>
+          </label>
+          <label class="setting-item">
+            <span>子弹时间镜头</span>
+            <select id="sel-killcam">
+              <option value="holo" selected>全息追踪窗（舒适防晕·推荐）</option>
+              <option value="cinema">影院固定机位（强沉浸）</option>
+              <option value="off">仅慢动作曳光（极速连狙）</option>
+            </select>
+          </label>
+          <label class="setting-item">
+            <span>弹道辅助</span>
+            <select id="sel-assist">
+              <option value="normal" selected>轻度风偏提示</option>
+              <option value="sim">硬核手动修偏</option>
+              <option value="arcade">激光直瞄（新手）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="menu-footer">
+          <div><b>VR 手柄操作：</b>右手握枪 · 右扳机开火 · 左握持键(Grip)双手稳枪 · 摇杆上下变倍 · 摇杆左右快转 · A/B 屏息/菜单 · X 重开</div>
+          <div class="https-note">PICO 4 无线局域网访问请用 <code>npm run dev:vr</code>（HTTPS），或 USB <code>adb reverse tcp:5173 tcp:5173</code> 打开 <code>http://localhost:5173</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结算面板 -->
+    <div id="level-complete" class="menu-backdrop" hidden>
+      <div class="menu-card complete-card">
+        <div class="menu-eyebrow" id="complete-eyebrow">任务完成</div>
+        <h2 class="menu-title" id="complete-title">发条钟楼 · S 级</h2>
+        <div class="score-grid" id="complete-stats"></div>
+        <div class="menu-actions">
+          <button id="btn-next-level" class="btn-primary">下一关</button>
+          <button id="btn-replay-level" class="btn-secondary">重玩本关</button>
+          <button id="btn-back-menu" class="btn-secondary">返回菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
